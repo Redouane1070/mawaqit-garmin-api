@@ -2,11 +2,14 @@ import re
 from datetime import date as CalendarDate
 from datetime import datetime, time, timedelta
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
+import scraping.script as script
 from config.watchRateLimit import watch_limit
+from controllers import watchController as watch
 from controllers.mosqueDirectoryController import Coordinates, nearest_mosque
 from scraping.public_pages import MOSQUE_SLUG, fetch_public_mawaqit, mosque_timezone
 
@@ -82,20 +85,20 @@ def build_prayer_day(conf_data, day, zone):
         raise HTTPException(status_code=502, detail="Mawaqit did not publish a usable timetable for this date") from error
 
 
-def timetable_for_id(mosque_id: str):
-    if mosque_id.isdecimal():
-        if len(mosque_id) > 12:
-            raise HTTPException(status_code=422, detail="Invalid numeric Mawaqit mosque ID")
-        page_id = f"id/{mosque_id}"
-    else:
-        page_id = mosque_id
-
-    conf_data = fetch_public_mawaqit(page_id)
+def load_mosque(mosque_id: str):
+    """Return the calendar, display name and time zone of a mosque."""
+    conf_data = fetch_public_mawaqit(mosque_id)
+    # The configured mosque keeps the same name and time zone as on /watch.
+    if mosque_id == watch.MOSQUE_ID:
+        return conf_data, watch.MOSQUE_NAME, ZoneInfo(watch.TIMEZONE)
     zone = mosque_timezone(conf_data)
-    name = conf_data.get("name")
-    if zone is None or not isinstance(name, str) or not name.strip():
-        raise HTTPException(status_code=502, detail="Mawaqit did not publish the mosque name and time zone")
+    if zone is None:
+        raise HTTPException(status_code=502, detail="Mawaqit did not publish the mosque time zone")
+    return conf_data, conf_data.get("name") or mosque_id, zone
 
+
+def timetable_for_id(mosque_id: str):
+    conf_data, name, zone = load_mosque(mosque_id)
     today = datetime.now(zone).date()
     tomorrow = today + timedelta(days=1)
     current_day = build_prayer_day(conf_data, today, zone)
@@ -108,16 +111,35 @@ def timetable_for_id(mosque_id: str):
             pass
     return WatchTimetable(
         mosque_id=mosque_id,
-        mosque=name.strip(),
+        mosque=name,
         timezone=zone.key,
         today=current_day,
         tomorrow=next_day,
     )
 
 
+MOSQUE_ID_QUERY = Query(pattern=rf"^{MOSQUE_SLUG}$", max_length=128)
+
+
+@router.get("/today", summary="Get today's prayer times of any mosque")
+@watch_limit
+def watch_today(request: Request, response: Response, mosque_id: str = MOSQUE_ID_QUERY):
+    conf_data, name, zone = load_mosque(mosque_id)
+    now = script._now_in_timezone(zone.key)
+    return watch.today_response(conf_data, now, mosque_id, name, zone.key)
+
+
+@router.get("/next", summary="Get the next prayer of any mosque")
+@watch_limit
+def watch_next(request: Request, response: Response, mosque_id: str = MOSQUE_ID_QUERY):
+    conf_data, name, zone = load_mosque(mosque_id)
+    now = script._now_in_timezone(zone.key)
+    return watch.next_response(conf_data, now, mosque_id, name, zone.key)
+
+
 @router.get("/timetable", response_model=WatchTimetable, summary="Get a mosque's dated watch timetable")
 @watch_limit
-def watch_timetable(request: Request, response: Response, mosque_id: str = Query(pattern=rf"^{MOSQUE_SLUG}$", max_length=128)):
+def watch_timetable(request: Request, response: Response, mosque_id: str = MOSQUE_ID_QUERY):
     return timetable_for_id(mosque_id)
 
 

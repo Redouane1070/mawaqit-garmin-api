@@ -36,12 +36,12 @@ def minutes_from_hhmm(value):
     return int(hour) * 60 + int(minute)
 
 
-def _today(conf_data, now):
-    raw = script._calendar_day(conf_data, now, MOSQUE_ID)
+def today_response(conf_data, now, mosque_id, mosque_name, timezone_name):
+    raw = script._calendar_day(conf_data, now, mosque_id)
     return {
         "date": now.strftime("%Y-%m-%d"),
-        "timezone": TIMEZONE,
-        "mosque": MOSQUE_NAME,
+        "timezone": timezone_name,
+        "mosque": mosque_name,
         "fajr": normalize_time(raw["fajr"]),
         "chourouq": normalize_time(raw["sunrise"]),
         "dhuhr": normalize_time(raw["dohr"]),
@@ -54,14 +54,19 @@ def _today(conf_data, now):
 @router.get("/today")
 def watch_today():
     conf_data = script.fetch_mawaqit(MOSQUE_ID)
-    return _today(conf_data, script._now_in_timezone(TIMEZONE))
+    now = script._now_in_timezone(TIMEZONE)
+    return today_response(conf_data, now, MOSQUE_ID, MOSQUE_NAME, TIMEZONE)
 
 
 @router.get("/next")
 def watch_next():
     conf_data = script.fetch_mawaqit(MOSQUE_ID)
     now = script._now_in_timezone(TIMEZONE)
-    today = _today(conf_data, now)
+    return next_response(conf_data, now, MOSQUE_ID, MOSQUE_NAME, TIMEZONE)
+
+
+def next_response(conf_data, now, mosque_id, mosque_name, timezone_name):
+    today = today_response(conf_data, now, mosque_id, mosque_name, timezone_name)
     now_minutes = now.hour * 60 + now.minute
 
     times = {
@@ -92,7 +97,7 @@ def watch_next():
             }
 
     tomorrow = now + timedelta(days=1)
-    fajr = normalize_time(script._calendar_day(conf_data, tomorrow, MOSQUE_ID)["fajr"])
+    fajr = normalize_time(script._calendar_day(conf_data, tomorrow, mosque_id)["fajr"])
     hours, minutes = divmod(minutes_from_hhmm(fajr), 60)
     fajr_datetime = tomorrow.replace(hour=hours, minute=minutes, second=0, microsecond=0)
     current_minute = now.replace(second=0, microsecond=0)

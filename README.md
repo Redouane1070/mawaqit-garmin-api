@@ -4,6 +4,8 @@
 
 ## Garmin watch timetable
 
+`GET /watch/v2/today?mosque_id=256` and `GET /watch/v2/next?mosque_id=256` return the same JSON as `/watch/today` and `/watch/next`, for any mosque instead of only `MOSQUE_ID`. `mosque_id` is the numeric Mawaqit ID or the name at the end of the mosque page URL (`alansar-leeuw`). Free-text name search is not supported.
+
 `GET /watch/v2/timetable?mosque_id=256` accepts a numeric Mawaqit ID or the slug from a mosque page. It returns the mosque name and time zone, each day's local midnight bounds, and prayer times as both local strings and Unix timestamps. An existing mosque that lacks a usable public timetable returns `502`. [Example mosque](https://mawaqit.net/en/grande-mosquee-de-paris)
 
 `POST /watch/v2/timetable/nearest` accepts JSON containing `latitude` and `longitude` and returns the nearest timetable. Set `MAWAQIT_DIRECTORY_PATH` to a JSON array with `mosque_id`, `latitude`, and `longitude` for each entry. Configure a current directory for the region you serve. Automatic lookup returns `503` without a directory, or `404` if no entry is within `MAWAQIT_MAX_DISTANCE_KM` (50 km by default). [Mawaqit API policy](https://help.mawaqit.net/en/articles/11991838-can-i-use-your-api)

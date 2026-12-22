@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import base64
+import html
 import json
 import re
 import time
@@ -90,6 +91,9 @@ def fetch_mawaqit(masjid_id:str):
         lng = re.search(r'longitude\s*=\s*(-?[\d.]+)', r.text)
         if lat and lng and "timezone" not in conf_data:
             conf_data["timezone"] = _timezone_finder.timezone_at(lat=float(lat.group(1)), lng=float(lng.group(1)))
+        title = re.search(r'<meta property="og:title" content="([^"]+)"', r.text)
+        if title and "name" not in conf_data:
+            conf_data["name"] = html.unescape(title.group(1)).strip()
         # Store data in Redis if client is initialized
         if redisClient is not None:
             redisClient.set(masjid_id, json.dumps(conf_data), ex=WEEK_IN_SECONDS)
@@ -111,6 +115,9 @@ def _now_in_timezone(timezone_name):
 
 def _calendar_day(confData, date, masjid_id):
     day = confData["calendar"][date.month - 1].get(str(date.day))
+    # some mosques list Imsak first, the time after it is then Fajr
+    if day and len(day) == 7 and confData.get("displayingSabahImsak") is True:
+        day = day[1:]
     if not day or len(day) < 6:
         raise HTTPException(status_code=502, detail=f"No prayer times for {date:%Y-%m-%d} in {masjid_id} calendar")
     return models.PrayerTimes(fajr=day[0], sunrise=day[1], dohr=day[2], asr=day[3], maghreb=day[4], icha=day[5]).model_dump()

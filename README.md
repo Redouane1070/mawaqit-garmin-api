@@ -1,4 +1,16 @@
-# Mawaqit Api
+# Mawaqit Garmin API
+
+[Garmin API fork](https://github.com/Redouane1070/mawaqit-garmin-api) of [mrsofiane/mawaqit-api](https://github.com/mrsofiane/mawaqit-api).
+
+## Garmin watch timetable
+
+`GET /watch/v2/timetable?mosque_id=256` accepts a numeric Mawaqit ID or the slug from a mosque page. It returns the mosque name and time zone, each day's local midnight bounds, and prayer times as both local strings and Unix timestamps. An existing mosque that lacks a usable public timetable returns `502`. [Example mosque](https://mawaqit.net/en/grande-mosquee-de-paris)
+
+`POST /watch/v2/timetable/nearest` accepts JSON containing `latitude` and `longitude` and returns the nearest timetable. Set `MAWAQIT_DIRECTORY_PATH` to a JSON array with `mosque_id`, `latitude`, and `longitude` for each entry. Configure a current directory for the region you serve. Automatic lookup returns `503` without a directory, or `404` if no entry is within `MAWAQIT_MAX_DISTANCE_KM` (50 km by default). [Mawaqit API policy](https://help.mawaqit.net/en/articles/11991838-can-i-use-your-api)
+
+The v2 watch endpoints share a rate limit of `RATE_LIMIT` requests per client IP (`60/minute` by default). Clients receiving `429` can use `Retry-After`. Enable Redis to share rate-limit counters and timetable caching across workers. Configure the ASGI server to trust only your reverse proxy's forwarded client addresses. [Uvicorn proxy settings](https://www.uvicorn.org/settings/#http)
+
+To run the service locally, install `requirements.txt`, then start it with `python -m uvicorn main:app` and open `/docs`.
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/mrsofiane/mawaqit-api?style=flat)](https://github.com/mrsofiane/mawaqit-api/stargazers)
 ![GitHub Tag](https://img.shields.io/github/v/tag/mrsofiane/mawaqit-api)

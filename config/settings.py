@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import model_validator, ValidationError
+from pydantic import Field, model_validator, ValidationError
+from pathlib import Path
 from typing import Optional
 import sys
 
@@ -7,6 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
     
     RATE_LIMIT : str = "60/minute"
+    MAWAQIT_DIRECTORY_PATH: Optional[Path] = None
+    MAWAQIT_MAX_DISTANCE_KM: float = Field(default=50.0, gt=0)
 
     # REDIS
     ENABLE_REDIS: bool = False

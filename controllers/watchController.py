@@ -1,7 +1,5 @@
-from fastapi import APIRouter, HTTPException
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from datetime import timedelta
+from fastapi import APIRouter
+from datetime import timedelta, timezone
 import os
 
 import scraping.script as script
@@ -21,10 +19,6 @@ PRAYER_ORDER = [
 ]
 
 
-def today_brussels_date():
-    return datetime.now(ZoneInfo(TIMEZONE)).strftime("%Y-%m-%d")
-
-
 def normalize_time(value):
     if value is None:
         return None
@@ -35,42 +29,39 @@ def normalize_time(value):
         return value[:5]
 
     return value
-    
+
 
 def minutes_from_hhmm(value):
     hour, minute = value.split(":")
     return int(hour) * 60 + int(minute)
 
 
+def _today(conf_data, now):
+    raw = script._calendar_day(conf_data, now, MOSQUE_ID)
+    return {
+        "date": now.strftime("%Y-%m-%d"),
+        "timezone": TIMEZONE,
+        "mosque": MOSQUE_NAME,
+        "fajr": normalize_time(raw["fajr"]),
+        "chourouq": normalize_time(raw["sunrise"]),
+        "dhuhr": normalize_time(raw["dohr"]),
+        "asr": normalize_time(raw["asr"]),
+        "maghrib": normalize_time(raw["maghreb"]),
+        "isha": normalize_time(raw["icha"]),
+    }
+
+
 @router.get("/today")
 def watch_today():
-    try:
-        raw = script.get_prayer_times_of_the_day(MOSQUE_ID)
-
-        return {
-            "date": today_brussels_date(),
-            "timezone": TIMEZONE,
-            "mosque": MOSQUE_NAME,
-            "fajr": normalize_time(getattr(raw, "fajr", None) or raw.get("fajr")),
-            "chourouq": normalize_time(getattr(raw, "sunrise", None) or raw.get("sunrise")),
-            "dhuhr": normalize_time(getattr(raw, "dohr", None) or raw.get("dohr")),
-            "asr": normalize_time(getattr(raw, "asr", None) or raw.get("asr")),
-            "maghrib": normalize_time(getattr(raw, "maghreb", None) or raw.get("maghreb")),
-            "isha": normalize_time(getattr(raw, "icha", None) or raw.get("icha")),
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Could not fetch prayer times: {str(error)}"
-        )
+    conf_data = script.fetch_mawaqit(MOSQUE_ID)
+    return _today(conf_data, script._now_in_timezone(TIMEZONE))
 
 
 @router.get("/next")
 def watch_next():
-    today = watch_today()
-
-    now = datetime.now(ZoneInfo(TIMEZONE))
+    conf_data = script.fetch_mawaqit(MOSQUE_ID)
+    now = script._now_in_timezone(TIMEZONE)
+    today = _today(conf_data, now)
     now_minutes = now.hour * 60 + now.minute
 
     times = {
@@ -100,14 +91,20 @@ def watch_next():
                 "times": times,
             }
 
-    # After Isha, show tomorrow's Fajr placeholder for V1.
+    tomorrow = now + timedelta(days=1)
+    fajr = normalize_time(script._calendar_day(conf_data, tomorrow, MOSQUE_ID)["fajr"])
+    hours, minutes = divmod(minutes_from_hhmm(fajr), 60)
+    fajr_datetime = tomorrow.replace(hour=hours, minute=minutes, second=0, microsecond=0)
+    current_minute = now.replace(second=0, microsecond=0)
+    remaining = fajr_datetime.astimezone(timezone.utc) - current_minute.astimezone(timezone.utc)
+    remaining_minutes = int(remaining.total_seconds() // 60)
     return {
         "date": today["date"],
         "timezone": today["timezone"],
         "mosque": today["mosque"],
         "nextPrayer": "Fajr",
-        "nextPrayerTime": today["fajr"],
-        "remainingMinutes": None,
+        "nextPrayerTime": fajr,
+        "remainingMinutes": remaining_minutes,
         "tomorrow": True,
         "times": times,
     }

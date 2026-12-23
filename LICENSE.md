@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2022 Sofiane Louchene
+Copyright (c) 2026 RA Tech (Redouane1070)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

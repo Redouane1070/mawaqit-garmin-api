@@ -27,8 +27,10 @@ the current website is using php so it's returning the whole html every get requ
 
 ## Documentation
 
-Find the installation and usage documentation [here](https://mrsofiane.me/mawaqit-api).
+- Live interactive OpenAPI docs: [prayer.ratech.dev/docs](https://prayer.ratech.dev/docs)
+- Docker Compose quick start: copy `.env.example` to `.env`, set your options, and run `docker compose up --build`.
+- Upstream project: [mrsofiane/mawaqit-api](https://github.com/mrsofiane/mawaqit-api)
 
 ## License
 
-[MIT](https://github.com/mrsofiane/mawaqit-api/blob/main/LICENSE.md)
+[MIT](https://github.com/Redouane1070/mawaqit-garmin-api/blob/main/LICENSE.md) — original work © 2022 Sofiane Louchene; Garmin watch API additions © 2026 RA Tech (Redouane1070).

@@ -2,13 +2,13 @@
 
 ![logo](_media/icon.png)
 
-# Mawaqit Api <small>v1.2.0</small>
+# Mawaqit Garmin API
 
-> Rest API for fetching prayer times from Mawaqit.net.
+> FastAPI backend for Mawaqit prayer times & Garmin Connect IQ watch faces.
 
-- Fast and reliable
-- Easy integration
-- Returns prayer times in JSON format
+- Dated watch timetables with timezone support
+- Nearest-mosque lookup from a configurable directory
+- Optional Redis caching, auth, and per-IP rate limiting
 
-[GitHub](https://github.com/mrsofiane/mawaqit-api/)
-[Get Started](#Mawaqit-api)
+[GitHub](https://github.com/Redouane1070/mawaqit-garmin-api)
+[Get Started](#Mawaqit-Garmin-API)

@@ -103,12 +103,12 @@ def timetable_for_id(mosque_id: str):
     tomorrow = today + timedelta(days=1)
     current_day = build_prayer_day(conf_data, today, zone)
     next_day = None
-    if tomorrow.year == today.year:
-        try:
-            next_day = build_prayer_day(conf_data, tomorrow, zone)
-        except HTTPException:
-            # Today's usable timetable can still be displayed on its own.
-            pass
+    try:
+        # The public calendar is indexed by month and day, including January 1.
+        next_day = build_prayer_day(conf_data, tomorrow, zone)
+    except HTTPException:
+        # Today's usable timetable can still be displayed on its own.
+        pass
     return WatchTimetable(
         mosque_id=mosque_id,
         mosque=name,

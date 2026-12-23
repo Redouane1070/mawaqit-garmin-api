@@ -96,7 +96,10 @@ def fetch_mawaqit(masjid_id:str):
             conf_data["name"] = html.unescape(title.group(1)).strip()
         # Store data in Redis if client is initialized
         if redisClient is not None:
-            redisClient.set(masjid_id, json.dumps(conf_data), ex=WEEK_IN_SECONDS)
+            try:
+                redisClient.set(masjid_id, json.dumps(conf_data), ex=WEEK_IN_SECONDS)
+            except RedisError:
+                print("Error when writing to cache")
         return conf_data
 
     if r is not None and r.status_code == 404:

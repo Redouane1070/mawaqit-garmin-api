@@ -1,7 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Response
 from datetime import timedelta, timezone
 import os
 
+from config.watchRateLimit import watch_limit
 import scraping.script as script
 
 router = APIRouter(prefix="/watch", tags=["watch"])
@@ -52,14 +53,16 @@ def today_response(conf_data, now, mosque_id, mosque_name, timezone_name):
 
 
 @router.get("/today")
-def watch_today():
+@watch_limit
+def watch_today(request: Request, response: Response):
     conf_data = script.fetch_mawaqit(MOSQUE_ID)
     now = script._now_in_timezone(TIMEZONE)
     return today_response(conf_data, now, MOSQUE_ID, MOSQUE_NAME, TIMEZONE)
 
 
 @router.get("/next")
-def watch_next():
+@watch_limit
+def watch_next(request: Request, response: Response):
     conf_data = script.fetch_mawaqit(MOSQUE_ID)
     now = script._now_in_timezone(TIMEZONE)
     return next_response(conf_data, now, MOSQUE_ID, MOSQUE_NAME, TIMEZONE)

@@ -5,3 +5,5 @@ poetry.lock
 pyproject.toml
 .vscode/
 .DS_Store
+mosque-directory*.json
+*.checkpoint.jsonl

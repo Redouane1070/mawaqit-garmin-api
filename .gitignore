@@ -8,4 +8,6 @@ pyproject.toml
 mosque-directory*.json
 mosque-directory*.json.gz
 mosque-directory*.json.gz.b64
+mosque-directory*.json.xz
+mosque-directory*.json.xz.b64
 *.checkpoint.jsonl

@@ -1,5 +1,6 @@
 import base64
 import gzip
+import lzma
 from functools import lru_cache
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
@@ -32,7 +33,9 @@ class NearestMosque(BaseModel):
 def load_directory(path: Path) -> list[DirectoryMosque]:
     raw = path.read_bytes()
     if path.suffix == ".b64":
-        raw = gzip.decompress(base64.b64decode(raw.strip()))
+        raw = base64.b64decode(raw.strip())
+    if path.suffix == ".xz" or raw[:6] == b"\xfd7zXZ\x00":
+        raw = lzma.decompress(raw)
     elif path.suffix == ".gz" or raw[:2] == b"\x1f\x8b":
         raw = gzip.decompress(raw)
     directory = TypeAdapter(list[DirectoryMosque]).validate_json(raw)

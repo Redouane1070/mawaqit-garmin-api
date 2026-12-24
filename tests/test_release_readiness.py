@@ -1,6 +1,7 @@
 import base64
 import gzip
 import json
+import lzma
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -111,8 +112,11 @@ def test_load_directory_supports_plain_gzip_and_base64(tmp_path):
     plain = tmp_path / "dir.json"
     gz = tmp_path / "dir.json.gz"
     b64 = tmp_path / "dir.json.gz.b64"
+    xz_b64 = tmp_path / "dir.json.xz.b64"
     compressed = gzip.compress(payload, compresslevel=9)
+    xz_compressed = lzma.compress(payload, preset=9)
     plain.write_bytes(payload)
     gz.write_bytes(compressed)
     b64.write_bytes(base64.b64encode(compressed))
-    assert load_directory(plain) == load_directory(gz) == load_directory(b64)
+    xz_b64.write_bytes(base64.b64encode(xz_compressed))
+    assert load_directory(plain) == load_directory(gz) == load_directory(b64) == load_directory(xz_b64)

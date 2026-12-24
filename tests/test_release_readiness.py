@@ -1,3 +1,5 @@
+import base64
+import gzip
 import json
 from types import SimpleNamespace
 
@@ -7,7 +9,7 @@ from redis.exceptions import RedisError
 
 from config.watchRateLimit import limiter
 from controllers import watchController
-from controllers.mosqueDirectoryController import DirectoryMosque
+from controllers.mosqueDirectoryController import DirectoryMosque, load_directory
 from main import app
 from scraping import script
 from scripts.build_mosque_directory import convert_export, parse_mosque_page
@@ -99,3 +101,18 @@ def test_directory_builder_parsers_match_schema():
     ])
     validated = TypeAdapter(list[DirectoryMosque]).validate_json(json.dumps(converted))
     assert len(validated) == 2
+
+
+def test_load_directory_supports_plain_gzip_and_base64(tmp_path):
+    payload = json.dumps([
+        {"mosque_id": "256", "latitude": 48.842377, "longitude": 2.354827},
+        {"mosque_id": "alansar-leeuw", "latitude": 50.78849, "longitude": 4.27976},
+    ]).encode("utf-8")
+    plain = tmp_path / "dir.json"
+    gz = tmp_path / "dir.json.gz"
+    b64 = tmp_path / "dir.json.gz.b64"
+    compressed = gzip.compress(payload, compresslevel=9)
+    plain.write_bytes(payload)
+    gz.write_bytes(compressed)
+    b64.write_bytes(base64.b64encode(compressed))
+    assert load_directory(plain) == load_directory(gz) == load_directory(b64)

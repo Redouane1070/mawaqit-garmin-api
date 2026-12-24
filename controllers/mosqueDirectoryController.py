@@ -1,3 +1,5 @@
+import base64
+import gzip
 from functools import lru_cache
 from math import asin, cos, radians, sin, sqrt
 from pathlib import Path
@@ -28,7 +30,12 @@ class NearestMosque(BaseModel):
 
 @lru_cache(maxsize=1)
 def load_directory(path: Path) -> list[DirectoryMosque]:
-    directory = TypeAdapter(list[DirectoryMosque]).validate_json(path.read_bytes())
+    raw = path.read_bytes()
+    if path.suffix == ".b64":
+        raw = gzip.decompress(base64.b64decode(raw.strip()))
+    elif path.suffix == ".gz" or raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    directory = TypeAdapter(list[DirectoryMosque]).validate_json(raw)
     if not directory or len({mosque.mosque_id for mosque in directory}) != len(directory):
         raise ValueError("The mosque directory must contain unique mosque IDs")
     if any(mosque.mosque_id.isdecimal() and len(mosque.mosque_id) > 12 for mosque in directory):

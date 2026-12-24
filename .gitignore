@@ -6,4 +6,6 @@ pyproject.toml
 .vscode/
 .DS_Store
 mosque-directory*.json
+mosque-directory*.json.gz
+mosque-directory*.json.gz.b64
 *.checkpoint.jsonl
